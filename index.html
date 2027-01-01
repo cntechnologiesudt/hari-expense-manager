@@ -188,7 +188,7 @@ function load(){
   return st;
 }
 function save(){localStorage.setItem(KEY,JSON.stringify(state));pushCloud()}
-const SB_URL="https://mxxejizsllcvepuolzhq.supabase.co",SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im14eGVqaXpzbGxjdmVwdW9semhxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg3ODM2NDUsImV4cCI6MjExNDM1OTY0NX0.WsscGAZcPUGJOvfXWZAI3utr3aJ6MyfNWmv5-EDCisA";
+const SB_URL="https://mxxejizsllcvepuolzhq.supabase.co",SB_KEY="__SUPABASE_ANON_KEY__";
 let cloudTimer=null;
 function pushCloud(){clearTimeout(cloudTimer);cloudTimer=setTimeout(async()=>{try{await fetch(SB_URL+"/rest/v1/app_state",{method:"POST",headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json",Prefer:"resolution=merge-duplicates"},body:JSON.stringify({id:"main",data:state,updated_at:new Date().toISOString()})})}catch(e){}},600)}
 async function pullCloud(){try{const r=await fetch(SB_URL+"/rest/v1/app_state?id=eq.main&select=data",{headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY}});const j=await r.json();if(j&&j[0]&&j[0].data&&Array.isArray(j[0].data.tx)){const ids=new Set(j[0].data.tx.map(t=>t.id));state.tx.forEach(t=>{if(!ids.has(t.id))j[0].data.tx.push(t)});state={...j[0].data,tx:j[0].data.tx};localStorage.setItem(KEY,JSON.stringify(state));render();pushCloud()}}catch(e){}}
@@ -257,7 +257,7 @@ function render(){
   $("monthExp").textContent="-"+inr(s.mExp);$("monthInc").textContent="+"+inr(s.mInc);
   $("todayExp").textContent=inr(s.today);
   const budgetTotal=Object.values(state.budgets).reduce((a,b)=>a+(+b||0),0);
-  $("remainBudget").textContent=budgetTotal?inr(budgetTotal-s.mExp):"Set budget";
+  const budgetSpent=Object.keys(state.budgets).reduce((a,c)=>a+(s.byCat[c]||0),0);$("remainBudget").textContent=budgetTotal?inr(budgetTotal-budgetSpent):"Set budget";
   $("pendingCount").textContent=state.tx.filter(t=>!t.synced).length;
   const top=Object.entries(s.byCat).sort((a,b)=>b[1]-a[1])[0];
   $("topCat").textContent=top?top[0]:"—";
@@ -344,10 +344,10 @@ function renderBudgets(s){
     save();render();
   };
   const total=Object.values(state.budgets).reduce((a,b)=>a+(+b||0),0);
-  $("budgetSummary").textContent=total?`${inr(s.mExp)} of ${inr(total)}`:"No budget set";
-  const pct=total?Math.min(100,s.mExp/total*100):0;
-  const bar=$("budgetBar");bar.style.width=pct+"%";bar.className=s.mExp>total&&total?"over":"good";
-  $("budgetNote").textContent=total?(s.mExp>total?`Over by ${inr(s.mExp-total)}`:`${inr(total-s.mExp)} remaining this month`):"Tap a category below to set its monthly budget.";
+  const spentB=Object.keys(state.budgets).reduce((a,c)=>a+(s.byCat[c]||0),0);$("budgetSummary").textContent=total?`${inr(spentB)} of ${inr(total)}`:"No budget set";
+  const pct=total?Math.min(100,spentB/total*100):0;
+  const bar=$("budgetBar");bar.style.width=pct+"%";bar.className=spentB>total&&total?"over":"good";
+  $("budgetNote").textContent=total?(spentB>total?`Over by ${inr(spentB-total)}`:`${inr(total-spentB)} remaining this month`):"Tap a category below to set its monthly budget.";
   $("budgetList").innerHTML=EXP_CATS.map(c=>{
     const spent=s.byCat[c[0]]||0,b=+state.budgets[c[0]]||0;
     const p=b?Math.min(100,spent/b*100):0;
