@@ -188,10 +188,10 @@ function load(){
   return st;
 }
 function save(){localStorage.setItem(KEY,JSON.stringify(state));pushCloud()}
-const SB_URL="https://mxxejizsllcvepuolzhq.supabase.co",SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im14eGVqaXpzbGxjdmVwdW9semhxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg3ODM2NDUsImV4cCI6MjExNDM1OTY0NX0.WsscGAZcPUGJOvfXWZAI3utr3aJ6MyfNWmv5-EDCisA";
+const SB_URL="https://mxxejizsllcvepuolzhq.supabase.co",SB_KEY="__SUPABASE_ANON_KEY__";
 let cloudTimer=null;
 function pushCloud(){clearTimeout(cloudTimer);cloudTimer=setTimeout(async()=>{try{await fetch(SB_URL+"/rest/v1/app_state",{method:"POST",headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json",Prefer:"resolution=merge-duplicates"},body:JSON.stringify({id:"main",data:state,updated_at:new Date().toISOString()})})}catch(e){}},600)}
-async function pullCloud(){try{const r=await fetch(SB_URL+"/rest/v1/app_state?id=eq.main&select=data",{headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY}});const j=await r.json();if(j&&j[0]&&j[0].data&&Array.isArray(j[0].data.tx)){const ids=new Set(j[0].data.tx.map(t=>t.id));state.tx.forEach(t=>{if(!ids.has(t.id))j[0].data.tx.push(t)});state={...j[0].data,tx:j[0].data.tx};localStorage.setItem(KEY,JSON.stringify(state));render();pushCloud()}}catch(e){}}
+async function pullCloud(){try{const r=await fetch(SB_URL+"/rest/v1/app_state?id=eq.main&select=data",{headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY}});const j=await r.json();if(j&&j[0]&&j[0].data&&Array.isArray(j[0].data.tx)){const ids=new Set(j[0].data.tx.map(t=>t.id));state.tx.forEach(t=>{if(!ids.has(t.id))j[0].data.tx.push(t)});const del=new Set([...(state.deleted||[]),...(j[0].data.deleted||[])]);state={...j[0].data,tx:j[0].data.tx.filter(t=>!del.has(t.id)),deleted:[...del]};localStorage.setItem(KEY,JSON.stringify(state));render();pushCloud()}}catch(e){}}
 setTimeout(pullCloud,300);setInterval(pullCloud,30000);
 const $=id=>document.getElementById(id);
 const inr=n=>"₹"+Math.round(Math.abs(n)).toLocaleString("en-IN");
@@ -220,7 +220,7 @@ function txRow(t){
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function deleteTx(id){
   const t=state.tx.find(x=>x.id===id);
-  if(t&&confirm(`Delete ${t.category} ${inr(t.amount)}?`)){state.tx=state.tx.filter(x=>x.id!==t.id);save();render();toast("Deleted")}
+  if(t&&confirm(`Delete ${t.category} ${inr(t.amount)}?`)){state.deleted=[...(state.deleted||[]),id];state.tx=state.tx.filter(x=>x.id!==t.id);save();render();toast("Deleted")}
 }
 function bindDelete(scope){
   scope.querySelectorAll("[data-del]").forEach(el=>el.onclick=e=>{e.stopPropagation();deleteTx(el.dataset.del)});
