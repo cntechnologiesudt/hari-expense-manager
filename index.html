@@ -16,10 +16,10 @@
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--bg:#0b0b0f;--card:#17171d;--card2:#1f1f27;--line:#2a2a35;--text:#f5f5f7;--muted:#9a9aa8;--orange:#ff5a1f;--green:#2ecc71;--red:#ff6b5e;--radius:20px}
-html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Arial,sans-serif;overscroll-behavior-y:none}
-body{max-width:520px;margin:0 auto;min-height:100dvh;padding:env(safe-area-inset-top) 16px calc(96px + env(safe-area-inset-bottom));overflow-x:hidden}
+html{overflow-x:clip;scroll-behavior:smooth}html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Arial,sans-serif;overscroll-behavior-y:none;overscroll-behavior-x:none;max-width:100%}
+body{width:100%;max-width:520px;margin:0 auto;min-height:100dvh;padding:env(safe-area-inset-top) 16px calc(96px + env(safe-area-inset-bottom));overflow-x:clip;touch-action:pan-y;-webkit-overflow-scrolling:touch}main,section,.card,.grid2,.cats,.keypad,.toggle{min-width:0;max-width:100%}img,video{max-width:100%}
 button,input,select{font:inherit;color:inherit}
-button{cursor:pointer;border:0;background:none}
+button{cursor:pointer;border:0;background:none;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 h1{font-size:22px;margin:0}h2{font-size:17px;margin:22px 0 10px}h3{font-size:14px;margin:0}
 .muted{color:var(--muted);font-size:13px}.small{font-size:12px;color:var(--muted)}
 header{display:flex;justify-content:space-between;align-items:center;padding:18px 2px 12px}
@@ -29,11 +29,11 @@ header{display:flex;justify-content:space-between;align-items:center;padding:18p
 @keyframes fade{from{opacity:.4;transform:translateY(4px)}to{opacity:1}}
 .card{background:linear-gradient(160deg,#1c1c24,#131318);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin:12px 0}
 .balance{font-size:42px;font-weight:800;letter-spacing:-1px;margin:6px 0 14px}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.stat{min-width:0;overflow:hidden}.stat b{overflow-wrap:anywhere}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
 .stat b{font-size:19px;display:block;margin-top:5px}.exp{color:var(--red)}.inc{color:var(--green)}
 .row{display:flex;align-items:center;gap:12px}.grow{flex:1;min-width:0}.right{text-align:right}
-.tx{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:13px;margin:9px 0;width:100%;text-align:left}
+.txwrap{position:relative;overflow:hidden;border-radius:18px;margin:9px 0;touch-action:pan-y;background:#7f1d1d}.txdel-bg{position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-end;padding-right:20px;color:#fff;font-weight:800}.tx{position:relative;display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:13px;margin:0;width:100%;max-width:100%;text-align:left;touch-action:pan-y;will-change:transform}.tx .grow b,.tx .small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.txdel{flex:0 0 40px;width:40px;height:40px;border-radius:12px;background:#2a1717;color:var(--red);font-size:17px;display:grid;place-items:center}.delhint{font-size:12px;color:var(--muted);margin:2px 0 6px}
 .tile{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:23px;flex:0 0 48px}
 .bar{height:8px;background:#2b2b35;border-radius:99px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--orange);border-radius:99px}
 .bar i.over{background:var(--red)}.bar i.good{background:var(--green)}
@@ -43,29 +43,29 @@ nav button b{display:block;font-size:21px;line-height:1.1}
 nav button.active{color:#fff;background:#2b2b36}
 nav .addbtn{background:var(--orange);color:#fff;border-radius:50%;width:58px;height:58px;margin:-18px auto 0;font-size:11px;box-shadow:0 8px 24px rgba(255,90,31,.45)}
 nav .addbtn b{font-size:30px}
-.toggle{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
+.toggle{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:8px 0}
 .toggle button{padding:15px;border-radius:16px;background:var(--card2);color:var(--muted);font-weight:700;letter-spacing:.06em;border:1.5px solid transparent}
 .toggle button.sel-exp{color:var(--orange);border-color:var(--orange)}
 .toggle button.sel-inc{color:var(--green);border-color:var(--green)}
-.amount{text-align:center;padding:20px 10px}.amount .amt{font-size:46px;font-weight:800}
-.cats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-.cat{padding:10px 2px;border-radius:16px;color:var(--muted);font-size:11px}
+.amount{text-align:center;padding:12px 10px;margin:8px 0;position:sticky;top:calc(6px + env(safe-area-inset-top));z-index:15;background:linear-gradient(160deg,#22222c,#17171d);box-shadow:0 10px 24px rgba(0,0,0,.45)}.amount .amt{font-size:40px;font-weight:800;line-height:1.15;overflow-wrap:anywhere}#screen-add h2{margin:16px 0 8px}.savebar{position:sticky;bottom:calc(92px + env(safe-area-inset-bottom));z-index:15;margin-top:14px;box-shadow:0 10px 24px rgba(0,0,0,.4);border-radius:18px}
+.cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.cat{padding:8px 1px;border-radius:16px;color:var(--muted);font-size:10.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cat .tile{width:42px;height:42px;flex-basis:42px;font-size:20px}
 .cat .tile{margin:0 auto 6px;background:#24242e}
 .cat.sel{color:#fff}.cat.sel .tile{outline:2px solid var(--orange);background:#3a2118}
 .chips{display:flex;gap:8px;flex-wrap:wrap}.chip{padding:9px 13px;border-radius:999px;background:var(--card2);color:var(--muted);font-size:13px}.chip.sel{background:#fff;color:#111;font-weight:700}
-.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
-.keypad button{padding:16px;background:var(--card);border:1px solid var(--line);border-radius:16px;font-size:22px;font-weight:700;min-height:60px}
+.keypad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.keypad button{padding:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;font-size:22px;font-weight:700;min-height:54px;min-width:0}
 .keypad button:active{background:#2c2c38}
 .primary{width:100%;padding:17px;border-radius:18px;background:var(--orange);color:#fff;font-weight:800;font-size:16px}
 .secondary{width:100%;padding:14px;border-radius:16px;background:var(--card2);font-weight:700;margin:8px 0}
-input,select{width:100%;padding:14px;border-radius:14px;background:var(--card);border:1px solid var(--line);margin:6px 0 12px}
+input,select{width:100%;max-width:100%;min-width:0;padding:14px;border-radius:14px;background:var(--card);border:1px solid var(--line);margin:6px 0 12px}input[type=date]{-webkit-appearance:none;appearance:none;text-align:left}
 label{font-size:13px;color:var(--muted)}
 .toast{position:fixed;left:50%;transform:translate(-50%,20px);bottom:110px;background:#fff;color:#111;padding:13px 18px;border-radius:999px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;z-index:50;max-width:90%}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .banner{background:#2a1c12;border:1px solid #6b3a1c;border-radius:18px;padding:14px;margin:12px 0;display:none}
 .banner.show{display:block}
 .week{display:flex;align-items:end;gap:8px;height:110px;margin-top:10px}
-.week div{flex:1;text-align:center;font-size:10px;color:var(--muted)}
+.week div{flex:1;min-width:0;text-align:center;font-size:10px;color:var(--muted);overflow:hidden}
 .week i{display:block;background:var(--orange);border-radius:8px 8px 3px 3px;margin:0 auto 6px;width:70%;min-height:4px}
 .search{margin-top:8px}.danger{color:var(--red)}
 @media(min-width:700px){body{border-left:1px solid var(--line);border-right:1px solid var(--line)}}
@@ -99,7 +99,7 @@ label{font-size:13px;color:var(--muted)}
     <div class="stat"><span class="small">Top category</span><b id="topCat">—</b></div>
   </div>
   <div class="card"><h3>Last 7 days spending</h3><div class="week" id="weekChart"></div></div>
-  <h2>Recent Transactions</h2><div id="recentList"></div>
+  <h2>Recent Transactions</h2><div class="delhint">Swipe left on an entry, or tap 🗑, to delete it.</div><div id="recentList"></div>
 </section>
 
 <section id="screen-transactions" class="screen">
@@ -109,6 +109,7 @@ label{font-size:13px;color:var(--muted)}
     <button class="chip sel" data-f="all">All</button><button class="chip" data-f="expense">Expense</button>
     <button class="chip" data-f="income">Income</button><button class="chip" data-f="pending">Pending</button>
   </div>
+  <div class="delhint" style="margin-top:10px">Swipe left on an entry, or tap 🗑, to delete it.</div>
   <div id="txList"></div>
 </section>
 
@@ -119,13 +120,13 @@ label{font-size:13px;color:var(--muted)}
     <button id="typeInc">↙ INCOME</button>
   </div>
   <div class="card amount"><div class="small" id="amtLabel">EXPENSE AMOUNT</div><div class="amt" id="amtDisplay">₹0</div></div>
+  <div class="keypad" id="keypad"></div>
   <h2>Category</h2><div class="cats" id="catGrid"></div>
   <h2>Payment method</h2><div class="chips" id="payChips"></div>
   <div style="height:12px"></div>
   <label>Date</label><input type="date" id="txDate">
   <label>Note (optional)</label><input id="txNote" placeholder="e.g. Lunch with team">
-  <div class="keypad" id="keypad"></div>
-  <button class="primary" id="saveBtn">Save</button>
+  <div class="savebar"><button class="primary" id="saveBtn">Save</button></div>
 </section>
 
 <section id="screen-budgets" class="screen">
@@ -204,17 +205,33 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>show(b.dataset.
 function txRow(t){
   const m=catMeta(t.category);
   const d=new Date(t.date+"T00:00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short"});
-  return `<button class="tx" data-del="${t.id}" title="Tap to delete">
+  return `<div class="txwrap"><div class="txdel-bg">🗑 Delete</div><div class="tx" data-swipe="${t.id}">
     <span class="tile" style="background:${m[2]}">${m[1]}</span>
-    <span class="grow"><b>${t.category}</b><br><span class="small">${t.payment}${t.note?" · "+escapeHtml(t.note):""}${t.synced?"":" · ⏳ pending"}</span></span>
+    <span class="grow"><b>${t.category}</b><span class="small">${t.payment}${t.note?" · "+escapeHtml(t.note):""}${t.synced?"":" · ⏳ pending"}</span></span>
     <span class="right"><b class="${t.type==="expense"?"exp":"inc"}">${t.type==="expense"?"-":"+"}${inr(t.amount)}</b><br><span class="small">${d}</span></span>
-  </button>`;
+    <button class="txdel" data-del="${t.id}" aria-label="Delete ${t.category} entry" title="Delete">🗑</button>
+  </div></div>`;
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function deleteTx(id){
+  const t=state.tx.find(x=>x.id===id);
+  if(t&&confirm(`Delete ${t.category} ${inr(t.amount)}?`)){state.tx=state.tx.filter(x=>x.id!==t.id);save();render();toast("Deleted")}
+}
 function bindDelete(scope){
-  scope.querySelectorAll("[data-del]").forEach(el=>el.onclick=()=>{
-    const t=state.tx.find(x=>x.id===el.dataset.del);
-    if(t&&confirm(`Delete ${t.category} ${inr(t.amount)}?`)){state.tx=state.tx.filter(x=>x.id!==t.id);save();render();toast("Deleted")}
+  scope.querySelectorAll("[data-del]").forEach(el=>el.onclick=e=>{e.stopPropagation();deleteTx(el.dataset.del)});
+  scope.querySelectorAll("[data-swipe]").forEach(el=>{
+    let x0=0,y0=0,dx=0,axis="",active=false;
+    el.addEventListener("pointerdown",e=>{if(e.target.closest("[data-del]"))return;x0=e.clientX;y0=e.clientY;dx=0;axis="";active=true;el.style.transition="none"});
+    el.addEventListener("pointermove",e=>{
+      if(!active)return;const mx=e.clientX-x0,my=e.clientY-y0;
+      if(!axis&&Math.abs(mx)+Math.abs(my)>8)axis=Math.abs(mx)>Math.abs(my)*1.4?"x":"y";
+      if(axis!=="x")return;
+      dx=Math.max(-110,Math.min(0,mx));el.style.transform=`translateX(${dx}px)`;
+    },{passive:true});
+    const end=()=>{el.style.transition="transform .2s ease";
+      if(dx<-72){el.style.transform="translateX(-110px)";setTimeout(()=>{deleteTx(el.dataset.swipe);el.style.transform=""},120)}
+      else el.style.transform="";x0=0;dx=0;axis="";active=false};
+    el.addEventListener("pointerup",end);el.addEventListener("pointercancel",end);
   });
 }
 function sums(){
@@ -329,7 +346,7 @@ function renderBudgets(s){
   $("budgetList").innerHTML=EXP_CATS.map(c=>{
     const spent=s.byCat[c[0]]||0,b=+state.budgets[c[0]]||0;
     const p=b?Math.min(100,spent/b*100):0;
-    return `<button class="tx" data-budget="${c[0]}" style="display:block">
+    return `<button class="tx" data-budget="${c[0]}" style="display:block;margin:9px 0">
       <span class="row"><span class="tile" style="background:${c[2]}">${c[1]}</span>
       <span class="grow"><b>${c[0]}</b><br><span class="small">${b?inr(spent)+" of "+inr(b):"No budget — tap to set"}</span></span>
       <b class="${b&&spent>b?"exp":""}">${b?Math.round(spent/b*100)+"%":"＋"}</b></span>
