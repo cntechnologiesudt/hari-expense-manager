@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Hari Expense Manager</title>
+<meta name="theme-color" content="#0b0b0f">
+<meta name="background-color" content="#0b0b0f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Hari Expense">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0b0b0f;--card:#17171d;--card2:#1f1f27;--line:#2a2a35;--text:#f5f5f7;--muted:#9a9aa8;--orange:#ff5a1f;--green:#2ecc71;--red:#ff6b5e;--radius:20px}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Arial,sans-serif;overscroll-behavior-y:none}
+body{max-width:520px;margin:0 auto;min-height:100dvh;padding:env(safe-area-inset-top) 16px calc(96px + env(safe-area-inset-bottom));overflow-x:hidden}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+h1{font-size:22px;margin:0}h2{font-size:17px;margin:22px 0 10px}h3{font-size:14px;margin:0}
+.muted{color:var(--muted);font-size:13px}.small{font-size:12px;color:var(--muted)}
+header{display:flex;justify-content:space-between;align-items:center;padding:18px 2px 12px}
+.logo b span{color:#b7a6ff}.pill{padding:7px 11px;border-radius:999px;background:var(--card2);font-size:12px}
+.pill.off{color:#ffb020}.pill.on{color:var(--green)}
+.screen{display:none}.screen.active{display:block;animation:fade .18s ease}
+@keyframes fade{from{opacity:.4;transform:translateY(4px)}to{opacity:1}}
+.card{background:linear-gradient(160deg,#1c1c24,#131318);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin:12px 0}
+.balance{font-size:42px;font-weight:800;letter-spacing:-1px;margin:6px 0 14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
+.stat b{font-size:19px;display:block;margin-top:5px}.exp{color:var(--red)}.inc{color:var(--green)}
+.row{display:flex;align-items:center;gap:12px}.grow{flex:1;min-width:0}.right{text-align:right}
+.tx{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:13px;margin:9px 0;width:100%;text-align:left}
+.tile{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:23px;flex:0 0 48px}
+.bar{height:8px;background:#2b2b35;border-radius:99px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--orange);border-radius:99px}
+.bar i.over{background:var(--red)}.bar i.good{background:var(--green)}
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(492px,calc(100% - 20px));background:rgba(28,28,36,.94);backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:28px;display:grid;grid-template-columns:repeat(5,1fr);padding:8px;z-index:20}
+nav button{color:var(--muted);font-size:11px;padding:7px 2px;border-radius:18px;min-height:54px}
+nav button b{display:block;font-size:21px;line-height:1.1}
+nav button.active{color:#fff;background:#2b2b36}
+nav .addbtn{background:var(--orange);color:#fff;border-radius:50%;width:58px;height:58px;margin:-18px auto 0;font-size:11px;box-shadow:0 8px 24px rgba(255,90,31,.45)}
+nav .addbtn b{font-size:30px}
+.toggle{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
+.toggle button{padding:15px;border-radius:16px;background:var(--card2);color:var(--muted);font-weight:700;letter-spacing:.06em;border:1.5px solid transparent}
+.toggle button.sel-exp{color:var(--orange);border-color:var(--orange)}
+.toggle button.sel-inc{color:var(--green);border-color:var(--green)}
+.amount{text-align:center;padding:20px 10px}.amount .amt{font-size:46px;font-weight:800}
+.cats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.cat{padding:10px 2px;border-radius:16px;color:var(--muted);font-size:11px}
+.cat .tile{margin:0 auto 6px;background:#24242e}
+.cat.sel{color:#fff}.cat.sel .tile{outline:2px solid var(--orange);background:#3a2118}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chip{padding:9px 13px;border-radius:999px;background:var(--card2);color:var(--muted);font-size:13px}.chip.sel{background:#fff;color:#111;font-weight:700}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.keypad button{padding:16px;background:var(--card);border:1px solid var(--line);border-radius:16px;font-size:22px;font-weight:700;min-height:60px}
+.keypad button:active{background:#2c2c38}
+.primary{width:100%;padding:17px;border-radius:18px;background:var(--orange);color:#fff;font-weight:800;font-size:16px}
+.secondary{width:100%;padding:14px;border-radius:16px;background:var(--card2);font-weight:700;margin:8px 0}
+input,select{width:100%;padding:14px;border-radius:14px;background:var(--card);border:1px solid var(--line);margin:6px 0 12px}
+label{font-size:13px;color:var(--muted)}
+.toast{position:fixed;left:50%;transform:translate(-50%,20px);bottom:110px;background:#fff;color:#111;padding:13px 18px;border-radius:999px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;z-index:50;max-width:90%}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.banner{background:#2a1c12;border:1px solid #6b3a1c;border-radius:18px;padding:14px;margin:12px 0;display:none}
+.banner.show{display:block}
+.week{display:flex;align-items:end;gap:8px;height:110px;margin-top:10px}
+.week div{flex:1;text-align:center;font-size:10px;color:var(--muted)}
+.week i{display:block;background:var(--orange);border-radius:8px 8px 3px 3px;margin:0 auto 6px;width:70%;min-height:4px}
+.search{margin-top:8px}.danger{color:var(--red)}
+@media(min-width:700px){body{border-left:1px solid var(--line);border-right:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><h1>Hari <span>Expense</span></h1><div class="small">Expense Manager</div></div>
+  <div id="netPill" class="pill on">● Online</div>
+</header>
+
+<div id="installBanner" class="banner">
+  <b>Install Hari Expense</b>
+  <p class="muted" id="installText">Add it to your home screen for a full-screen app experience.</p>
+  <div class="row"><button class="primary grow" id="installBtn">Install app</button><button class="secondary grow" id="installDismiss">Later</button></div>
+</div>
+
+<main>
+<section id="screen-home" class="screen active">
+  <div class="card">
+    <div class="muted">Net Balance</div><div class="balance" id="netBalance">₹0</div>
+    <div class="grid2">
+      <div><div class="small">↗ Expense · this month</div><b class="exp" id="monthExp">₹0</b></div>
+      <div><div class="small">↙ Income · this month</div><b class="inc" id="monthInc">₹0</b></div>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="stat"><span class="small">Today's spending</span><b id="todayExp">₹0</b></div>
+    <div class="stat"><span class="small">Remaining budget</span><b id="remainBudget">—</b></div>
+    <div class="stat"><span class="small">Pending sync</span><b id="pendingCount">0</b></div>
+    <div class="stat"><span class="small">Top category</span><b id="topCat">—</b></div>
+  </div>
+  <div class="card"><h3>Last 7 days spending</h3><div class="week" id="weekChart"></div></div>
+  <h2>Recent Transactions</h2><div id="recentList"></div>
+</section>
+
+<section id="screen-transactions" class="screen">
+  <h1>Transactions</h1>
+  <input class="search" id="searchBox" placeholder="Search category, note, payment…">
+  <div class="chips" id="filterChips">
+    <button class="chip sel" data-f="all">All</button><button class="chip" data-f="expense">Expense</button>
+    <button class="chip" data-f="income">Income</button><button class="chip" data-f="pending">Pending</button>
+  </div>
+  <div id="txList"></div>
+</section>
+
+<section id="screen-add" class="screen">
+  <div class="small" style="letter-spacing:.15em">NEW TRANSACTION</div>
+  <div class="toggle">
+    <button id="typeExp" class="sel-exp">↗ EXPENSE</button>
+    <button id="typeInc">↙ INCOME</button>
+  </div>
+  <div class="card amount"><div class="small" id="amtLabel">EXPENSE AMOUNT</div><div class="amt" id="amtDisplay">₹0</div></div>
+  <h2>Category</h2><div class="cats" id="catGrid"></div>
+  <h2>Payment method</h2><div class="chips" id="payChips"></div>
+  <div style="height:12px"></div>
+  <label>Date</label><input type="date" id="txDate">
+  <label>Note (optional)</label><input id="txNote" placeholder="e.g. Lunch with team">
+  <div class="keypad" id="keypad"></div>
+  <button class="primary" id="saveBtn">Save</button>
+</section>
+
+<section id="screen-budgets" class="screen">
+  <h1>Budgets</h1><p class="muted">Monthly budget per category. Tap a category to set or change it.</p>
+  <div class="card"><div class="small">This month</div><b id="budgetSummary" style="font-size:20px">—</b>
+  <div class="bar"><i id="budgetBar" style="width:0%"></i></div><div class="small" id="budgetNote"></div></div>
+  <div id="budgetList"></div>
+  <h2>Category spending · this month</h2><div id="catStats"></div>
+</section>
+
+<section id="screen-profile" class="screen">
+  <h1>Profile</h1>
+  <div class="card"><b>Hariharasudhan</b><div class="muted">Personal expense manager · data saved on this device</div></div>
+  <div class="card">
+    <h3>App</h3><p class="muted" id="installHelp">Android Chrome: menu → Install app / Add to Home screen.<br>iPhone Safari: Share → Add to Home Screen.</p>
+    <button class="secondary" id="installBtn2">Install / Add to Home Screen</button>
+  </div>
+  <div class="card">
+    <h3>Your data</h3>
+    <button class="secondary" id="exportBtn">Export backup (JSON)</button>
+    <label>Import backup<input type="file" id="importFile" accept=".json,application/json"></label>
+    <button class="secondary danger" id="clearBtn">Delete all data</button>
+    <p class="small">No account/backend yet — transactions stay in this browser (localStorage). Export regularly for backup.</p>
+  </div>
+</section>
+</main>
+
+<nav>
+  <button data-screen="home" class="active"><b>⌂</b>Home</button>
+  <button data-screen="transactions"><b>☰</b>Transactions</button>
+  <button data-screen="add" class="addbtn"><b>+</b>Add</button>
+  <button data-screen="budgets"><b>◔</b>Budgets</button>
+  <button data-screen="profile"><b>⚙</b>Profile</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const KEY="hari-expense-v1";
+const EXP_CATS=[["Groceries","🛒","#3b82f6"],["Transport","🚗","#f59e0b"],["Dining","🍽️","#8b5cf6"],["Entertainment","📺","#06b6d4"],["Shopping","🛍️","#ff5a1f"],["Health","❤️","#ef4444"],["Bills","🧾","#64748b"],["Education","📚","#22c55e"],["Rent/Housing","🏠","#a855f7"],["Subscriptions","💳","#ec4899"],["Insurance","🛡️","#14b8a6"],["Pets","🐾","#eab308"],["Travel","✈️","#38bdf8"],["Personal Care","🧴","#fb7185"],["Gifts","🎁","#f97316"],["Fitness","🏋️","#84cc16"],["Family","👨‍👩‍👧","#f43f5e"],["Other","📦","#94a3b8"]];
+const INC_CATS=[["Salary","💼","#22c55e"],["Business","🏢","#3b82f6"],["Freelance","🧑‍💻","#a855f7"],["Interest","🏦","#14b8a6"],["Refund","↩️","#f59e0b"],["Gift","🎁","#ec4899"],["Other Income","💰","#84cc16"]];
+const PAYS=["Cash","UPI","Card","Bank","Wallet"];
+let state=load();
+let ui={type:"expense",cat:"Shopping",pay:"UPI",amount:"",filter:"all"};
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.tx))return{tx:s.tx,budgets:s.budgets||{}}}catch(e){}return{tx:[],budgets:{}}}
+function save(){localStorage.setItem(KEY,JSON.stringify(state))}
+const $=id=>document.getElementById(id);
+const inr=n=>"₹"+Math.round(Math.abs(n)).toLocaleString("en-IN");
+const todayStr=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const monthKey=d=>d.slice(0,7);
+function cats(){return ui.type==="expense"?EXP_CATS:INC_CATS}
+function catMeta(name){return EXP_CATS.concat(INC_CATS).find(c=>c[0]===name)||["Other","📦","#94a3b8"]}
+function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2200)}
+function show(name){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("active",s.id==="screen-"+name));
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.screen===name));
+  window.scrollTo(0,0);render();
+}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>show(b.dataset.screen));
+
+function txRow(t){
+  const m=catMeta(t.category);
+  const d=new Date(t.date+"T00:00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short"});
+  return `<button class="tx" data-del="${t.id}" title="Tap to delete">
+    <span class="tile" style="background:${m[2]}">${m[1]}</span>
+    <span class="grow"><b>${t.category}</b><br><span class="small">${t.payment}${t.note?" · "+escapeHtml(t.note):""}${t.synced?"":" · ⏳ pending"}</span></span>
+    <span class="right"><b class="${t.type==="expense"?"exp":"inc"}">${t.type==="expense"?"-":"+"}${inr(t.amount)}</b><br><span class="small">${d}</span></span>
+  </button>`;
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function bindDelete(scope){
+  scope.querySelectorAll("[data-del]").forEach(el=>el.onclick=()=>{
+    const t=state.tx.find(x=>x.id===el.dataset.del);
+    if(t&&confirm(`Delete ${t.category} ${inr(t.amount)}?`)){state.tx=state.tx.filter(x=>x.id!==t.id);save();render();toast("Deleted")}
+  });
+}
+function sums(){
+  const mk=monthKey(todayStr());
+  let bal=0,mExp=0,mInc=0,today=0;const byCat={};
+  for(const t of state.tx){
+    bal+=t.type==="income"?t.amount:-t.amount;
+    if(monthKey(t.date)===mk){
+      if(t.type==="expense"){mExp+=t.amount;byCat[t.category]=(byCat[t.category]||0)+t.amount}else mInc+=t.amount;
+    }
+    if(t.date===todayStr()&&t.type==="expense")today+=t.amount;
+  }
+  return{bal,mExp,mInc,today,byCat};
+}
+function render(){
+  const s=sums();
+  $("netBalance").textContent=(s.bal<0?"-":"")+inr(s.bal);
+  $("monthExp").textContent="-"+inr(s.mExp);$("monthInc").textContent="+"+inr(s.mInc);
+  $("todayExp").textContent=inr(s.today);
+  const budgetTotal=Object.values(state.budgets).reduce((a,b)=>a+(+b||0),0);
+  $("remainBudget").textContent=budgetTotal?inr(budgetTotal-s.mExp):"Set budget";
+  $("pendingCount").textContent=state.tx.filter(t=>!t.synced).length;
+  const top=Object.entries(s.byCat).sort((a,b)=>b[1]-a[1])[0];
+  $("topCat").textContent=top?top[0]:"—";
+  const sorted=[...state.tx].sort((a,b)=>b.createdAt-a.createdAt);
+  $("recentList").innerHTML=sorted.slice(0,6).map(txRow).join("")||`<div class="card muted">No transactions yet. Tap + to add your first expense.</div>`;
+  bindDelete($("recentList"));
+  // week chart
+  const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);
+    const ds=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+    days.push({label:d.toLocaleDateString("en-IN",{weekday:"narrow"}),amt:state.tx.filter(t=>t.date===ds&&t.type==="expense").reduce((a,t)=>a+t.amount,0)});}
+  const max=Math.max(1,...days.map(d=>d.amt));
+  $("weekChart").innerHTML=days.map(d=>`<div><i style="height:${Math.max(4,d.amt/max*78)}px"></i>${d.label}<br>${d.amt?inr(d.amt):""}</div>`).join("");
+  renderTxList(sorted);renderAdd();renderBudgets(s);updateNet();
+}
+function renderTxList(sorted){
+  const q=($("searchBox").value||"").toLowerCase();
+  const list=sorted.filter(t=>{
+    if(ui.filter==="expense"&&t.type!=="expense")return false;
+    if(ui.filter==="income"&&t.type!=="income")return false;
+    if(ui.filter==="pending"&&t.synced)return false;
+    return !q||(t.category+" "+t.note+" "+t.payment).toLowerCase().includes(q);
+  });
+  $("txList").innerHTML=list.map(txRow).join("")||`<div class="card muted">Nothing here yet.</div>`;
+  bindDelete($("txList"));
+}
+$("searchBox").oninput=render;
+$("filterChips").querySelectorAll("button").forEach(b=>b.onclick=()=>{
+  ui.filter=b.dataset.f;
+  $("filterChips").querySelectorAll("button").forEach(x=>x.classList.toggle("sel",x===b));render();
+});
+function renderAdd(){
+  $("typeExp").className=ui.type==="expense"?"sel-exp":"";
+  $("typeInc").className=ui.type==="income"?"sel-inc":"";
+  $("amtLabel").textContent=ui.type.toUpperCase()+" AMOUNT";
+  $("amtDisplay").textContent="₹"+(ui.amount?Number(ui.amount).toLocaleString("en-IN"):"0");
+  if(!cats().some(c=>c[0]===ui.cat))ui.cat=cats()[0][0];
+  // frequently used first
+  const freq={};state.tx.filter(t=>t.type===ui.type).forEach(t=>freq[t.category]=(freq[t.category]||0)+1);
+  const ordered=[...cats()].sort((a,b)=>(freq[b[0]]||0)-(freq[a[0]]||0));
+  $("catGrid").innerHTML=ordered.map(c=>`<button class="cat ${c[0]===ui.cat?"sel":""}" data-cat="${c[0]}"><span class="tile">${c[1]}</span>${c[0]}</button>`).join("");
+  $("catGrid").querySelectorAll("button").forEach(b=>b.onclick=()=>{ui.cat=b.dataset.cat;renderAdd()});
+  $("payChips").innerHTML=PAYS.map(p=>`<button class="chip ${p===ui.pay?"sel":""}" data-pay="${p}">${p}</button>`).join("");
+  $("payChips").querySelectorAll("button").forEach(b=>b.onclick=()=>{ui.pay=b.dataset.pay;renderAdd()});
+  if(!$("txDate").value)$("txDate").value=todayStr();
+}
+$("typeExp").onclick=()=>{ui.type="expense";renderAdd()};
+$("typeInc").onclick=()=>{ui.type="income";renderAdd()};
+const keys=["1","2","3","4","5","6","7","8","9",".","0","⌫"];
+$("keypad").innerHTML=keys.map(k=>`<button data-k="${k}">${k}</button>`).join("");
+$("keypad").querySelectorAll("button").forEach(b=>b.onclick=()=>{
+  const k=b.dataset.k;
+  if(k==="⌫")ui.amount=ui.amount.slice(0,-1);
+  else if(k==="."&&ui.amount.includes("."))return;
+  else if(ui.amount.replace(".","").length<9)ui.amount=(ui.amount==="0"&&k!==".")?k:ui.amount+k;
+  renderAdd();
+});
+$("saveBtn").onclick=()=>{
+  const amt=parseFloat(ui.amount);
+  if(!amt||amt<=0){toast("Enter an amount");return}
+  const t={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),type:ui.type,amount:amt,category:ui.cat,
+    payment:ui.pay,date:$("txDate").value||todayStr(),note:$("txNote").value.trim(),createdAt:Date.now(),synced:navigator.onLine};
+  if(state.tx.some(x=>x.id===t.id)){toast("Already saved");return}
+  state.tx.push(t);save();
+  ui.amount="";$("txNote").value="";
+  toast(t.synced?"✓ Saved":"✓ Saved offline — will sync");
+  show("home");
+};
+function renderBudgets(s){
+  const total=Object.values(state.budgets).reduce((a,b)=>a+(+b||0),0);
+  $("budgetSummary").textContent=total?`${inr(s.mExp)} of ${inr(total)}`:"No budget set";
+  const pct=total?Math.min(100,s.mExp/total*100):0;
+  const bar=$("budgetBar");bar.style.width=pct+"%";bar.className=s.mExp>total&&total?"over":"good";
+  $("budgetNote").textContent=total?(s.mExp>total?`Over by ${inr(s.mExp-total)}`:`${inr(total-s.mExp)} remaining this month`):"Tap a category below to set its monthly budget.";
+  $("budgetList").innerHTML=EXP_CATS.map(c=>{
+    const spent=s.byCat[c[0]]||0,b=+state.budgets[c[0]]||0;
+    const p=b?Math.min(100,spent/b*100):0;
+    return `<button class="tx" data-budget="${c[0]}" style="display:block">
+      <span class="row"><span class="tile" style="background:${c[2]}">${c[1]}</span>
+      <span class="grow"><b>${c[0]}</b><br><span class="small">${b?inr(spent)+" of "+inr(b):"No budget — tap to set"}</span></span>
+      <b class="${b&&spent>b?"exp":""}">${b?Math.round(spent/b*100)+"%":"＋"}</b></span>
+      ${b?`<span class="bar"><i class="${spent>b?"over":""}" style="width:${p}%"></i></span>`:""}
+    </button>`;
+  }).join("");
+  $("budgetList").querySelectorAll("[data-budget]").forEach(el=>el.onclick=()=>{
+    const name=el.dataset.budget,cur=state.budgets[name]||"";
+    const v=prompt(`Monthly budget for ${name} (₹). Leave empty to remove.`,cur);
+    if(v===null)return;
+    const n=parseFloat(v);
+    if(!v||!n||n<=0)delete state.budgets[name];else state.budgets[name]=n;
+    save();render();
+  });
+  const entries=Object.entries(s.byCat).sort((a,b)=>b[1]-a[1]);
+  const max=Math.max(1,...entries.map(e=>e[1]));
+  $("catStats").innerHTML=entries.map(([name,amt])=>`<div class="card" style="padding:13px">
+    <div class="row"><span class="grow"><b>${name}</b></span><b>${inr(amt)}</b></div>
+    <div class="bar"><i style="width:${amt/max*100}%"></i></div></div>`).join("")||`<div class="card muted">No spending this month yet.</div>`;
+}
+// offline / pending sync (local queue; marks synced when back online — no backend yet)
+function updateNet(){
+  const on=navigator.onLine,p=$("netPill");
+  p.textContent=on?"● Online":"● Offline";p.className="pill "+(on?"on":"off");
+}
+window.addEventListener("offline",()=>{updateNet();toast("Offline — entries will be saved on device")});
+window.addEventListener("online",()=>{
+  updateNet();
+  let n=0;state.tx.forEach(t=>{if(!t.synced){t.synced=true;n++}});
+  if(n){save();toast(`✓ ${n} pending ${n>1?"entries":"entry"} synced`)}
+  render();
+});
+// install prompt
+let deferredPrompt=null;
+const dismissed=()=>localStorage.getItem("hari-expense-install-dismissed")==="1";
+const standalone=()=>window.matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+window.addEventListener("beforeinstallprompt",e=>{
+  e.preventDefault();deferredPrompt=e;
+  if(!dismissed()&&!standalone())$("installBanner").classList.add("show");
+});
+if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!standalone()&&!dismissed()){
+  $("installText").textContent="On iPhone: tap Share → Add to Home Screen.";
+  $("installBanner").classList.add("show");
+}
+async function doInstall(){
+  if(deferredPrompt){deferredPrompt.prompt();const r=await deferredPrompt.userChoice;deferredPrompt=null;
+    $("installBanner").classList.remove("show");
+    if(r.outcome!=="accepted")localStorage.setItem("hari-expense-install-dismissed","1");}
+  else toast(/iphone|ipad|ipod/i.test(navigator.userAgent)?"Safari: Share → Add to Home Screen":"Chrome menu → Install app / Add to Home screen");
+}
+$("installBtn").onclick=doInstall;$("installBtn2").onclick=doInstall;
+$("installDismiss").onclick=()=>{localStorage.setItem("hari-expense-install-dismissed","1");$("installBanner").classList.remove("show")};
+// profile actions
+$("exportBtn").onclick=()=>{
+  const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download="hari-expense-backup-"+todayStr()+".json";a.click();URL.revokeObjectURL(a.href);
+};
+$("importFile").onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  f.text().then(txt=>{const s=JSON.parse(txt);
+    if(!Array.isArray(s.tx))throw new Error("bad file");
+    state={tx:s.tx,budgets:s.budgets||{}};save();render();toast("✓ Backup imported");
+  }).catch(()=>toast("Could not import that file"));
+};
+$("clearBtn").onclick=()=>{
+  if(confirm("Delete ALL transactions and budgets on this device?")){
+    state={tx:[],budgets:{}};save();render();toast("All data deleted");
+  }
+};
+if("serviceWorker" in navigator)navigator.serviceWorker.register("service-worker.js").catch(()=>{});
+render();
+</script>
+</body>
+</html>
