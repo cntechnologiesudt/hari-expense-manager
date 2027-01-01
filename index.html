@@ -187,7 +187,12 @@ function load(){
   try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}
   return st;
 }
-function save(){localStorage.setItem(KEY,JSON.stringify(state))}
+function save(){localStorage.setItem(KEY,JSON.stringify(state));pushCloud()}
+const SB_URL="https://mxxejizsllcvepuolzhq.supabase.co",SB_KEY="__SUPABASE_ANON_KEY__";
+let cloudTimer=null;
+function pushCloud(){clearTimeout(cloudTimer);cloudTimer=setTimeout(async()=>{try{await fetch(SB_URL+"/rest/v1/app_state",{method:"POST",headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json",Prefer:"resolution=merge-duplicates"},body:JSON.stringify({id:"main",data:state,updated_at:new Date().toISOString()})})}catch(e){}},600)}
+async function pullCloud(){try{const r=await fetch(SB_URL+"/rest/v1/app_state?id=eq.main&select=data",{headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY}});const j=await r.json();if(j&&j[0]&&j[0].data&&Array.isArray(j[0].data.tx)){const ids=new Set(j[0].data.tx.map(t=>t.id));state.tx.forEach(t=>{if(!ids.has(t.id))j[0].data.tx.push(t)});state={...j[0].data,tx:j[0].data.tx};localStorage.setItem(KEY,JSON.stringify(state));render();pushCloud()}}catch(e){}}
+setTimeout(pullCloud,300);setInterval(pullCloud,30000);
 const $=id=>document.getElementById(id);
 const inr=n=>"₹"+Math.round(Math.abs(n)).toLocaleString("en-IN");
 const todayStr=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
