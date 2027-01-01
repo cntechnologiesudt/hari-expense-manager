@@ -132,6 +132,8 @@ label{font-size:13px;color:var(--muted)}
   <h1>Budgets</h1><p class="muted">Monthly budget per category. Tap a category to set or change it.</p>
   <div class="card"><div class="small">This month</div><b id="budgetSummary" style="font-size:20px">—</b>
   <div class="bar"><i id="budgetBar" style="width:0%"></i></div><div class="small" id="budgetNote"></div></div>
+  <h2>January goals</h2>
+  <div class="card" id="goalsCard"></div>
   <div id="budgetList"></div>
   <h2>Category spending · this month</h2><div id="catStats"></div>
 </section>
@@ -165,12 +167,25 @@ label{font-size:13px;color:var(--muted)}
 <script>
 "use strict";
 const KEY="hari-expense-v1";
-const EXP_CATS=[["Groceries","🛒","#3b82f6"],["Transport","🚗","#f59e0b"],["Dining","🍽️","#8b5cf6"],["Entertainment","📺","#06b6d4"],["Shopping","🛍️","#ff5a1f"],["Health","❤️","#ef4444"],["Bills","🧾","#64748b"],["Education","📚","#22c55e"],["Rent/Housing","🏠","#a855f7"],["Subscriptions","💳","#ec4899"],["Insurance","🛡️","#14b8a6"],["Pets","🐾","#eab308"],["Travel","✈️","#38bdf8"],["Personal Care","🧴","#fb7185"],["Gifts","🎁","#f97316"],["Fitness","🏋️","#84cc16"],["Family","👨‍👩‍👧","#f43f5e"],["Other","📦","#94a3b8"]];
+const EXP_CATS=[["Groceries","🛒","#3b82f6"],["Transport","🚗","#f59e0b"],["Dining","🍽️","#8b5cf6"],["Entertainment","📺","#06b6d4"],["Shopping","🛍️","#ff5a1f"],["Health","❤️","#ef4444"],["Bills","🧾","#64748b"],["Education","📚","#22c55e"],["Rent/Housing","🏠","#a855f7"],["Subscriptions","💳","#ec4899"],["Insurance","🛡️","#14b8a6"],["Pets","🐾","#eab308"],["Travel","✈️","#38bdf8"],["Personal Care","🧴","#fb7185"],["Gifts","🎁","#f97316"],["Fitness","🏋️","#84cc16"],["Family","👨‍👩‍👧","#f43f5e"],["Debt Payment","🏦","#22c55e"],["Other","📦","#94a3b8"]];
 const INC_CATS=[["Salary","💼","#22c55e"],["Business","🏢","#3b82f6"],["Freelance","🧑‍💻","#a855f7"],["Interest","🏦","#14b8a6"],["Refund","↩️","#f59e0b"],["Gift","🎁","#ec4899"],["Other Income","💰","#84cc16"]];
 const PAYS=["Cash","UPI","Card","Bank","Wallet"];
 let state=load();
 let ui={type:"expense",cat:"Shopping",pay:"UPI",amount:"",filter:"all"};
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.tx))return{tx:s.tx,budgets:s.budgets||{}}}catch(e){}return{tx:[],budgets:{}}}
+const DEFAULT_BUDGETS={"Rent/Housing":10000,"Travel":3000,"Family":15000};
+const DEFAULT_GOALS={monthlyIncome:150000,debtPayment:100000,note:"January plan: PG + food within ₹10,000, Hyderabad travel ₹3,000, family/home ₹15,000. Every rupee left after these budgets goes to debt payment — target ₹1,00,000/month towards debt."};
+function load(){
+  try{const s=JSON.parse(localStorage.getItem(KEY));
+    if(s&&Array.isArray(s.tx)){
+      const st={tx:s.tx,budgets:s.budgets||{},goals:s.goals||null,seeded:!!s.seeded};
+      if(!st.seeded&&Object.keys(st.budgets).length===0){st.budgets={...DEFAULT_BUDGETS};st.goals={...DEFAULT_GOALS};st.seeded=true;localStorage.setItem(KEY,JSON.stringify(st));}
+      if(!st.goals)st.goals={...DEFAULT_GOALS};
+      return st;
+    }}catch(e){}
+  const st={tx:[],budgets:{...DEFAULT_BUDGETS},goals:{...DEFAULT_GOALS},seeded:true};
+  try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}
+  return st;
+}
 function save(){localStorage.setItem(KEY,JSON.stringify(state))}
 const $=id=>document.getElementById(id);
 const inr=n=>"₹"+Math.round(Math.abs(n)).toLocaleString("en-IN");
@@ -289,6 +304,23 @@ $("saveBtn").onclick=()=>{
   show("home");
 };
 function renderBudgets(s){
+  const g=state.goals||DEFAULT_GOALS;
+  const debtPaid=s.byCat["Debt Payment"]||0;
+  const incPct=g.monthlyIncome?Math.min(100,s.mInc/g.monthlyIncome*100):0;
+  const debtPct=g.debtPayment?Math.min(100,debtPaid/g.debtPayment*100):0;
+  $("goalsCard").innerHTML=`
+    <div class="row"><span class="grow"><b>Monthly income goal</b><br><span class="small">${inr(s.mInc)} of ${inr(g.monthlyIncome)} this month</span></span><b class="inc">${Math.round(incPct)}%</b></div>
+    <div class="bar"><i class="good" style="width:${incPct}%"></i></div>
+    <div class="row" style="margin-top:14px"><span class="grow"><b>Savings / debt payment goal</b><br><span class="small">${inr(debtPaid)} of ${inr(g.debtPayment)} paid this month (add expenses under “Debt Payment”)</span></span><b class="inc">${Math.round(debtPct)}%</b></div>
+    <div class="bar"><i class="good" style="width:${debtPct}%"></i></div>
+    <p class="muted" style="margin:12px 0 4px">${escapeHtml(g.note||"")}</p>
+    <button class="secondary" id="editGoalsBtn">Edit goals</button>`;
+  $("editGoalsBtn").onclick=()=>{
+    const inc=prompt("Monthly income goal (₹)",g.monthlyIncome);if(inc===null)return;
+    const debt=prompt("Savings / debt payment goal per month (₹)",g.debtPayment);if(debt===null)return;
+    state.goals={monthlyIncome:parseFloat(inc)||g.monthlyIncome,debtPayment:parseFloat(debt)||g.debtPayment,note:g.note};
+    save();render();
+  };
   const total=Object.values(state.budgets).reduce((a,b)=>a+(+b||0),0);
   $("budgetSummary").textContent=total?`${inr(s.mExp)} of ${inr(total)}`:"No budget set";
   const pct=total?Math.min(100,s.mExp/total*100):0;
@@ -360,12 +392,12 @@ $("importFile").onchange=e=>{
   const f=e.target.files[0];if(!f)return;
   f.text().then(txt=>{const s=JSON.parse(txt);
     if(!Array.isArray(s.tx))throw new Error("bad file");
-    state={tx:s.tx,budgets:s.budgets||{}};save();render();toast("✓ Backup imported");
+    state={tx:s.tx,budgets:s.budgets||{},goals:s.goals||{...DEFAULT_GOALS},seeded:true};save();render();toast("✓ Backup imported");
   }).catch(()=>toast("Could not import that file"));
 };
 $("clearBtn").onclick=()=>{
   if(confirm("Delete ALL transactions and budgets on this device?")){
-    state={tx:[],budgets:{}};save();render();toast("All data deleted");
+    state={tx:[],budgets:{},goals:{...DEFAULT_GOALS},seeded:true};save();render();toast("All data deleted");
   }
 };
 if("serviceWorker" in navigator)navigator.serviceWorker.register("service-worker.js").catch(()=>{});
