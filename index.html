@@ -317,10 +317,10 @@ $("keypad").querySelectorAll("button").forEach(b=>b.onclick=()=>{
 $("saveBtn").onclick=()=>{
   const amt=parseFloat(ui.amount);
   if(!amt||amt<=0){toast("Enter an amount");return}
-  const t={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),type:ui.type,amount:amt,category:ui.cat,
+  const orig=editingId?state.tx.find(x=>x.id===editingId):null;const t={id:orig?orig.id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),type:ui.type,amount:amt,category:ui.cat,
     payment:ui.pay,date:$("txDate").value||todayStr(),note:$("txNote").value.trim(),createdAt:Date.now(),synced:false};
   if(state.tx.some(x=>x.id===t.id)){toast("Already saved");return}
-  state.tx.push(t);save();
+  if(orig)state.tx=state.tx.map(x=>x.id===orig.id?t:x);else state.tx.push(t);editingId=null;$("saveBtn").textContent="Save";save();
   ui.amount="";$("txNote").value="";
   toast(t.synced?"✓ Saved":"✓ Saved offline — will sync");
   show("home");
