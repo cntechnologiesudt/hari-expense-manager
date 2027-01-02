@@ -141,7 +141,7 @@ label{font-size:13px;color:var(--muted)}
 
 <section id="screen-profile" class="screen">
   <h1>Profile</h1>
-  <div class="card"><b>Hariharasudhan</b><div class="muted">Personal expense manager · data saved on this device</div></div>
+  <div class="card"><b>Hariharasudhan</b><div class="muted">Personal expense manager · cloud sync enabled</div></div>
   <div class="card">
     <h3>App</h3><p class="muted" id="installHelp">Android Chrome: menu → Install app / Add to Home screen.<br>iPhone Safari: Share → Add to Home Screen.</p>
     <button class="secondary" id="installBtn2">Install / Add to Home Screen</button>
@@ -151,7 +151,7 @@ label{font-size:13px;color:var(--muted)}
     <button class="secondary" id="exportBtn">Export backup (JSON)</button>
     <label>Import backup<input type="file" id="importFile" accept=".json,application/json"></label>
     <button class="secondary danger" id="clearBtn">Delete all data</button>
-    <p class="small">No account/backend yet — transactions stay in this browser (localStorage). Export regularly for backup.</p>
+    <p class="small">Cloud sync enabled — transactions sync across your devices. Export a backup regularly too.</p>
   </div>
 </section>
 </main>
@@ -173,26 +173,26 @@ const INC_CATS=[["Salary","💼","#22c55e"],["Business","🏢","#3b82f6"],["Free
 const PAYS=["Cash","UPI","Card","Bank","Wallet"];
 const DEFAULT_BUDGETS={"Rent/Housing":10000,"Travel":3000,"Family":15000};
 const DEFAULT_GOALS={monthlyIncome:150000,debtPayment:100000,note:"January plan: PG + food within ₹10,000, Hyderabad travel ₹3,000, family/home ₹15,000. Every rupee left after these budgets goes to debt payment — target ₹1,00,000/month towards debt."};
-let state=load();
+let state=load();let syncBusy=false,syncQueued=false,syncFailed=false,lastSyncAt=null;
 let ui={type:"expense",cat:"Shopping",pay:"UPI",amount:"",filter:"all"};
 function load(){
   try{const s=JSON.parse(localStorage.getItem(KEY));
     if(s&&Array.isArray(s.tx)){
-      const st={tx:s.tx,budgets:s.budgets||{},goals:s.goals||null,seeded:!!s.seeded};
+      const st={tx:s.tx,budgets:s.budgets||{},goals:s.goals||null,seeded:!!s.seeded,deleted:s.deleted||[]};
       if(!st.seeded&&Object.keys(st.budgets).length===0){st.budgets={...DEFAULT_BUDGETS};st.goals={...DEFAULT_GOALS};st.seeded=true;localStorage.setItem(KEY,JSON.stringify(st));}
       if(!st.goals)st.goals={...DEFAULT_GOALS};
       return st;
     }}catch(e){}
-  const st={tx:[],budgets:{...DEFAULT_BUDGETS},goals:{...DEFAULT_GOALS},seeded:true};
+  const st={tx:[],budgets:{...DEFAULT_BUDGETS},goals:{...DEFAULT_GOALS},seeded:true,deleted:[]};
   try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}
   return st;
 }
 function save(){localStorage.setItem(KEY,JSON.stringify(state));pushCloud()}
-const SB_URL="https://mxxejizsllcvepuolzhq.supabase.co",SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im14eGVqaXpzbGxjdmVwdW9semhxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODTg3ODM2NDUsImV4cCI6MjExNDM1OTY0NX0.WsscGAZcPUGJ0vfXWZAI3utr3aJ6MyfNWmv5-EDCisA";
+const SB_URL="https://mxxejizsllcvepuolzhq.supabase.co",SB_KEY="sb_publishable_0o3GlhJ9RxRYTXzHq1JewQ_8_WEME4k";
 let cloudTimer=null;
-function pushCloud(){clearTimeout(cloudTimer);cloudTimer=setTimeout(async()=>{try{await fetch(SB_URL+"/rest/v1/app_state",{method:"POST",headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json",Prefer:"resolution=merge-duplicates"},body:JSON.stringify({id:"main",data:state,updated_at:new Date().toISOString()})})}catch(e){}},600)}
-async function pullCloud(){try{const r=await fetch(SB_URL+"/rest/v1/app_state?id=eq.main&select=data",{headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY}});const j=await r.json();if(j&&j[0]&&j[0].data&&Array.isArray(j[0].data.tx)){const ids=new Set(j[0].data.tx.map(t=>t.id));state.tx.forEach(t=>{if(!ids.has(t.id))j[0].data.tx.push(t)});const del=new Set([...(state.deleted||[]),...(j[0].data.deleted||[])]);state={...j[0].data,tx:j[0].data.tx.filter(t=>!del.has(t.id)),deleted:[...del]};localStorage.setItem(KEY,JSON.stringify(state));render();pushCloud()}}catch(e){}}
-setTimeout(pullCloud,300);setInterval(pullCloud,30000);
+async function pushNow(){try{const ids=new Set(state.tx.map(t=>t.id));const snapshot=JSON.parse(JSON.stringify(state));snapshot.tx.forEach(t=>t.synced=true);const r=await fetch(SB_URL+"/rest/v1/app_state",{method:"POST",headers:{apikey:SB_KEY,"Content-Type":"application/json",Prefer:"resolution=merge-duplicates"},body:JSON.stringify({id:"main",data:snapshot,updated_at:new Date().toISOString()})});if(!r.ok)throw new Error("push failed "+r.status);state.tx.forEach(t=>{if(ids.has(t.id))t.synced=true});localStorage.setItem(KEY,JSON.stringify(state));return true}catch(e){console.warn("cloud push failed",e);return false}} function pushCloud(){clearTimeout(cloudTimer);cloudTimer=setTimeout(syncNow,600)}
+function setSyncStatus(){const p=document.getElementById("netPill");if(!p)return;if(syncFailed){p.textContent="● Sync failed — tap retry";p.className="pill off"}else if(lastSyncAt){p.textContent="● Cloud synced "+lastSyncAt.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});p.className="pill on"}else{p.textContent="● Syncing…";p.className="pill on"}} async function syncNow(){if(syncBusy){syncQueued=true;return}syncBusy=true;setSyncStatus();const ok=await pullCloud();syncBusy=false;syncFailed=!ok;if(ok)lastSyncAt=new Date();setSyncStatus();if(syncQueued){syncQueued=false;syncNow()}} async function pullCloud(){try{const r=await fetch(SB_URL+"/rest/v1/app_state?id=eq.main&select=data",{headers:{apikey:SB_KEY}});if(!r.ok)throw new Error("pull failed "+r.status);const j=await r.json();if(j&&j[0]&&j[0].data&&Array.isArray(j[0].data.tx)){const ids=new Set(j[0].data.tx.map(t=>t.id));state.tx.forEach(t=>{if(!ids.has(t.id))j[0].data.tx.push(t)});const del=new Set([...(state.deleted||[]),...(j[0].data.deleted||[])]);state={...j[0].data,tx:j[0].data.tx.filter(t=>!del.has(t.id)),deleted:[...del]};localStorage.setItem(KEY,JSON.stringify(state));render()}return await pushNow()}catch(e){console.warn("cloud pull failed",e);return false}}
+setTimeout(syncNow,300);setInterval(()=>{if(!document.hidden)syncNow()},60000);window.addEventListener("focus",syncNow);document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncNow()});
 const $=id=>document.getElementById(id);
 const inr=n=>"₹"+Math.round(Math.abs(n)).toLocaleString("en-IN");
 const todayStr=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
@@ -318,7 +318,7 @@ $("saveBtn").onclick=()=>{
   const amt=parseFloat(ui.amount);
   if(!amt||amt<=0){toast("Enter an amount");return}
   const t={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),type:ui.type,amount:amt,category:ui.cat,
-    payment:ui.pay,date:$("txDate").value||todayStr(),note:$("txNote").value.trim(),createdAt:Date.now(),synced:navigator.onLine};
+    payment:ui.pay,date:$("txDate").value||todayStr(),note:$("txNote").value.trim(),createdAt:Date.now(),synced:false};
   if(state.tx.some(x=>x.id===t.id)){toast("Already saved");return}
   state.tx.push(t);save();
   ui.amount="";$("txNote").value="";
@@ -372,15 +372,15 @@ function renderBudgets(s){
     <div class="row"><span class="grow"><b>${name}</b></span><b>${inr(amt)}</b></div>
     <div class="bar"><i style="width:${amt/max*100}%"></i></div></div>`).join("")||`<div class="card muted">No spending this month yet.</div>`;
 }
-// offline / pending sync (local queue; marks synced when back online — no backend yet)
+// cloud sync status (entries are marked synced only after a successful push)
 function updateNet(){
   const on=navigator.onLine,p=$("netPill");
-  p.textContent=on?"● Online":"● Offline";p.className="pill "+(on?"on":"off");
+  if(syncFailed||lastSyncAt){setSyncStatus()}else{p.textContent=on?"● Syncing…":"● Offline";p.className="pill "+(on?"on":"off")}
 }
-window.addEventListener("offline",()=>{updateNet();toast("Offline — entries will be saved on device")});
+window.addEventListener("offline",()=>{syncFailed=true;setSyncStatus();toast("Offline — entries will be saved on device")});
 window.addEventListener("online",()=>{
   updateNet();
-  let n=0;state.tx.forEach(t=>{if(!t.synced){t.synced=true;n++}});
+  let n=0;syncNow();
   if(n){save();toast(`✓ ${n} pending ${n>1?"entries":"entry"} synced`)}
   render();
 });
