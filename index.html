@@ -178,7 +178,7 @@ let ui={type:"expense",cat:"Shopping",pay:"UPI",amount:"",filter:"all"};
 function load(){
   try{const s=JSON.parse(localStorage.getItem(KEY));
     if(s&&Array.isArray(s.tx)){
-      const st={tx:s.tx,budgets:s.budgets||{},goals:s.goals||null,seeded:!!s.seeded,deleted:s.deleted||[],updatedAt:s.updatedAt||0};
+      const st={tx:s.tx,budgets:s.budgets||{},goals:s.goals||null,seeded:!!s.seeded,deleted:s.deleted||[],updatedAt:s.updatedAt||0,updatedAt:s.updatedAt||0};
       if(!st.seeded&&Object.keys(st.budgets).length===0){st.budgets={...DEFAULT_BUDGETS};st.goals={...DEFAULT_GOALS};st.seeded=true;localStorage.setItem(KEY,JSON.stringify(st));}
       if(!st.goals)st.goals={...DEFAULT_GOALS};
       return st;
@@ -318,7 +318,7 @@ $("saveBtn").onclick=()=>{
   const amt=parseFloat(ui.amount);
   if(!amt||amt<=0){toast("Enter an amount");return}
   const orig=editingId?state.tx.find(x=>x.id===editingId):null;const t={id:orig?orig.id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),type:ui.type,amount:amt,category:ui.cat,
-    payment:ui.pay,date:$("txDate").value||todayStr(),note:$("txNote").value.trim(),createdAt:Date.now(),synced:false};
+    payment:ui.pay,date:$("txDate").value||todayStr(),note:$("txNote").value.trim(),createdAt:orig?(orig.createdAt||Date.now()):Date.now(),updatedAt:Date.now(),synced:false};const dup=findDuplicate(t,editingId);if(dup&&!confirm("Possible duplicate: "+inr(dup.amount)+" "+dup.category+" on "+dup.date+(dup.note?" ("+dup.note+")":"")+". Save anyway?"))return;if(dup||(orig&&orig.allowDup))t.allowDup=true;
   if(state.tx.some(x=>x.id===t.id)){toast("Already saved");return}
   if(orig)state.tx=state.tx.map(x=>x.id===orig.id?t:x);else state.tx.push(t);editingId=null;$("saveBtn").textContent="Save";save();
   ui.amount="";$("txNote").value="";
